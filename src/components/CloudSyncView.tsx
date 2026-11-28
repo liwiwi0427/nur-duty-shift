@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { User } from 'firebase/auth';
 import {
   AlertCircle,
   CheckCircle2,
   Cloud,
   CloudUpload,
+  Copy,
   Download,
   ExternalLink,
   FileSpreadsheet,
@@ -16,9 +16,13 @@ import {
 import {
   clearAccessToken,
   getAccessToken,
+  getCachedProfile,
+  GoogleAccountProfile,
   googleSignIn,
+  googleSignInDirectOAuth,
   initAuth,
   logoutGoogle,
+  UnauthorizedDomainError,
 } from '../services/googleAuth';
 import {
   BACKUP_FOLDER_NAME,
@@ -88,7 +92,9 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
   data,
   onRestoreData,
 }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<GoogleAccountProfile | null>(() =>
+    getCachedProfile()
+  );
   const [token, setToken] = useState<string | null>(() => getAccessToken());
   const [needsAuth, setNeedsAuth] = useState<boolean>(() => !getAccessToken());
   const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -98,6 +104,11 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
   const [isLoadingFiles, setIsLoadingFiles] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
+  const [domainHelpInfo, setDomainHelpInfo] = useState<{
+    hostname: string;
+    projectId: string;
+  } | null>(null);
+  const [copiedDomain, setCopiedDomain] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string>('');
   const [pendingConfirm, setPendingConfirm] =
     useState<PendingConfirmation | null>(null);
@@ -127,13 +138,14 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
 
   useEffect(() => {
     const unsubscribe = initAuth(
-      (authedUser, accessToken) => {
-        setUser(authedUser);
+      (authedProfile, accessToken) => {
+        setProfile(authedProfile);
         setToken(accessToken);
         setNeedsAuth(false);
+        setDomainHelpInfo(null);
       },
-      (existingUser) => {
-        setUser(existingUser);
+      () => {
+        setProfile(null);
         setToken(null);
         setNeedsAuth(true);
       }
@@ -151,23 +163,63 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
     setIsLoggingIn(true);
     setErrorMsg('');
     setStatusMsg('');
+    setDomainHelpInfo(null);
     try {
       const res = await googleSignIn();
-      setUser(res.user);
+      setProfile(res.profile);
       setToken(res.accessToken);
       setNeedsAuth(false);
     } catch (err) {
+      if (err instanceof UnauthorizedDomainError) {
+        setDomainHelpInfo({
+          hostname: err.hostname,
+          projectId: err.projectId,
+        });
+        setErrorMsg(
+          '目前網域尚未加入 Firebase 授權網域清單，您可以改用下方的「Google OAuth 直接授權」，或將網域加入 Firebase 主控台。'
+        );
+      } else {
+        setErrorMsg(
+          err instanceof Error ? err.message : 'Google 登入失敗，請再試一次。'
+        );
+      }
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const handleDirectOAuthLogin = async () => {
+    setIsLoggingIn(true);
+    setErrorMsg('');
+    setStatusMsg('');
+    try {
+      const res = await googleSignInDirectOAuth();
+      setProfile(res.profile);
+      setToken(res.accessToken);
+      setNeedsAuth(false);
+      setDomainHelpInfo(null);
+    } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Google 登入失敗，請再試一次。'
+        err instanceof Error ? err.message : 'Google OAuth 授權失敗，請再試一次。'
       );
     } finally {
       setIsLoggingIn(false);
     }
   };
 
+  const handleCopyHostname = async (hostname: string) => {
+    try {
+      await navigator.clipboard.writeText(hostname);
+      setCopiedDomain(true);
+      window.setTimeout(() => setCopiedDomain(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
   const handleLogout = async () => {
     await logoutGoogle();
-    setUser(null);
+    setProfile(null);
     setToken(null);
     setNeedsAuth(true);
     setFiles([]);
@@ -182,7 +234,6 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
     }
     const existingSync = files.find((f) => f.name === SYNC_LATEST_FILENAME);
     if (existingSync) {
-      // Explicit confirmation before mutating/overwriting existing Drive file
       setPendingConfirm({ kind: 'overwrite-sync', existingFile: existingSync });
       return;
     }
@@ -366,9 +417,49 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
     <div className="space-y-6">
       {/* Status & Error Alerts */}
       {errorMsg && (
-        <div className="bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 flex items-center gap-2.5 text-xs text-rose-800">
-          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-          <span>{errorMsg}</span>
+        <div className="bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 space-y-2.5 text-xs text-rose-800">
+          <div className="flex items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+
+          {domainHelpInfo && (
+            <div className="pl-6 space-y-2 text-slate-700">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDirectOAuthLogin}
+                  disabled={isLoggingIn}
+                  className="px-3.5 py-2 text-xs font-medium text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors"
+                >
+                  使用 Google OAuth 直接授權連線
+                </button>
+                <a
+                  href={`https://console.firebase.google.com/project/${domainHelpInfo.projectId}/authentication/settings`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  開啟 Firebase 授權網域設定
+                </a>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+                <span>目前網域：</span>
+                <code className="px-2 py-0.5 bg-white border border-slate-200 rounded font-mono">
+                  {domainHelpInfo.hostname}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => handleCopyHostname(domainHelpInfo.hostname)}
+                  className="inline-flex items-center gap-1 text-teal-700 hover:text-teal-800 font-medium"
+                >
+                  <Copy className="w-3 h-3" />
+                  {copiedDomain ? '已複製網域' : '複製網域'}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -401,7 +492,7 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
                 <li>· 支援將每月 Excel 班表與薪資報表直接存入雲端硬碟</li>
               </ul>
 
-              <div className="pt-4">
+              <div className="pt-4 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={handleLogin}
@@ -451,14 +542,14 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-full bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 font-semibold text-sm shrink-0">
-                  {user?.displayName?.slice(0, 1) || 'G'}
+                  {profile?.displayName?.slice(0, 1) || 'G'}
                 </div>
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-slate-900 truncate">
-                    {user?.displayName || '已連結 Google 帳號'}
+                    {profile?.displayName || '已連結 Google 帳號'}
                   </div>
                   <div className="text-xs text-slate-500 truncate">
-                    {user?.email || 'Google Drive 同步已就緒'} · 備份資料夾：
+                    {profile?.email || 'Google Drive 同步已就緒'} · 備份資料夾：
                     {BACKUP_FOLDER_NAME}
                   </div>
                 </div>

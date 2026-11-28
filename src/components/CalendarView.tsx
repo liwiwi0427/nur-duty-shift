@@ -17,6 +17,7 @@ import {
   getEffectiveTimes,
   SHIFT_COLOR_CLASSES,
 } from '../utils/calculations';
+import { CalendarAnalyticsPanel } from './CalendarAnalyticsPanel';
 
 interface CalendarViewProps {
   year: number;
@@ -419,6 +420,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           })}
         </div>
       </div>
+
+      {/* Recharts Analytics Panel */}
+      <CalendarAnalyticsPanel year={year} month={month} data={data} />
 
       {/* Roster Health / Safety Warnings */}
       {warnings.length > 0 && (
