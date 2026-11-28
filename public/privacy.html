@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — 護班通 NurseShift</title>
+    <meta
+      name="description"
+      content="Privacy Policy for 護班通 NurseShift explaining data collection, Google Drive drive.file usage, data retention, and user rights."
+    />
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+        margin: 0;
+        padding: 32px 16px;
+        line-height: 1.7;
+      }
+      main {
+        max-width: 780px;
+        margin: 0 auto;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 32px;
+      }
+      h1 {
+        font-size: 24px;
+        margin: 0 0 8px 0;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 24px 0 8px 0;
+        color: #0f766e;
+      }
+      p, li {
+        font-size: 14px;
+        color: #334155;
+      }
+      .meta {
+        font-size: 12px;
+        color: #64748b;
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 16px;
+        margin-bottom: 20px;
+      }
+      a {
+        color: #0f766e;
+      }
+      code {
+        background: #f1f5f9;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Privacy Policy — 護班通 NurseShift</h1>
+      <div class="meta">
+        Last Updated: November 28, 2026 · Contact: lixpang0427@gmail.com ·
+        <a href="/">Return to App (返回護班通首頁)</a> ·
+        <a href="/terms.html">Terms of Service (服務條款)</a>
+      </div>
+
+      <h2>1. Overview (應用程式簡介)</h2>
+      <p>
+        <strong>護班通 NurseShift</strong> ("the App") is a cross-platform nursing shift schedule, work hours, salary calculation, and Excel/calendar export utility. By default, the App runs offline-first in your browser and stores your schedule entries, shift templates, salary settings, and shift notes locally on your device using browser <code>localStorage</code>.
+      </p>
+      <p>
+        「護班通 NurseShift」為專為護理人員設計的跨平台班表管理與薪資試算工具。在未啟用雲端備份的情況下，所有資料僅儲存於您個人裝置的瀏覽器本機空間（localStorage），不會上傳至任何第三方伺服器。
+      </p>
+
+      <h2>2. Data Collection &amp; Google User Data (蒐集的資料與 Google 使用者資料範圍)</h2>
+      <p>
+        Signing in with Google is <strong>completely optional</strong> and is only triggered if you choose to enable Google Drive cloud backup and cross-device synchronization. When you authorize the App via Google OAuth, we request and access only:
+      </p>
+      <ul>
+        <li>
+          <strong>Basic Account Display Information:</strong> Your Google display name and email address retrieved from your authenticated session, displayed solely inside the App interface so you know which Google account is connected for backup.
+        </li>
+        <li>
+          <strong>Google Drive File-Scoped Access (<code>https://www.googleapis.com/auth/drive.file</code>):</strong> We request strictly the least-privilege <code>drive.file</code> scope. The App only creates, reads, updates, and deletes backup files that the App itself created inside a dedicated folder named <code>護班通 NurseShift 備份</code> in your personal Google Drive (specifically JSON schedule backups and user-exported Excel <code>.xlsx</code> reports). The App cannot view, access, modify, or delete any other files in your Google Drive.
+        </li>
+      </ul>
+
+      <h2>3. How We Use Your Data (資料使用方式)</h2>
+      <ul>
+        <li>To save and synchronize your nursing shift schedules, custom shift definitions, salary configurations, and shift notes to your own Google Drive upon your explicit request.</li>
+        <li>To restore your schedule and settings from your Google Drive backup onto another browser or device when you click "Restore".</li>
+        <li>To upload your monthly Excel payroll/attendance report to your Google Drive folder when you click "Upload Excel Report to Drive".</li>
+      </ul>
+
+      <h2>4. Data Sharing, Disclosure &amp; Google API Limited Use Policy (資料分享與有限使用聲明)</h2>
+      <p>
+        <strong>護班通 NurseShift does not sell, rent, trade, or share your personal data or Google user data with any third parties, advertisers, or data brokers.</strong> No user schedule or Google Drive data is sent to any developer-owned backend server; API requests go directly from your browser to Google Drive APIs over HTTPS.
+      </p>
+      <p>
+        護班通 NurseShift's use and transfer to any other app of information received from Google APIs will adhere to the
+        <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">
+          Google API Services User Data Policy
+        </a>, including the <strong>Limited Use requirements</strong>. Google user data is never used for serving advertisements or training generalized AI/ML models.
+      </p>
+
+      <h2>5. Data Storage, Security &amp; Retention (資料儲存、安全與保留期間)</h2>
+      <ul>
+        <li><strong>In-Memory OAuth Token:</strong> Your Google OAuth access token is cached strictly in volatile browser memory during your active session and is never written to <code>localStorage</code>, <code>sessionStorage</code>, or cookies. Signing out or closing the browser clears the token immediately.</li>
+        <li><strong>Local Data:</strong> Schedule data in browser <code>localStorage</code> remains on your device until you clear your browser data or delete entries inside the App.</li>
+        <li><strong>Google Drive Backup Data:</strong> Backup files stored in your Google Drive remain under your full ownership until you delete them from within the App or directly in Google Drive.</li>
+      </ul>
+
+      <h2>6. User Rights, Data Deletion &amp; Revoking Access (使用者權利與刪除方式)</h2>
+      <p>
+        You can delete local schedule records at any time inside the App, delete any cloud backup file directly in the App's Google Drive tab (after confirmation), sign out at any time, or revoke the App's permissions completely via
+        <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">
+          Google Account Security Permissions
+        </a>.
+      </p>
+
+      <h2>7. Contact Us (聯絡我們)</h2>
+      <p>
+        If you have any questions about this Privacy Policy or how your data is handled, please contact the developer at: <strong>lixpang0427@gmail.com</strong>.
+      </p>
+    </main>
+  </body>
+</html>

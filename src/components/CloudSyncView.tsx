@@ -12,7 +12,9 @@ import {
   LogOut,
   RefreshCw,
   Trash2,
+  WifiOff,
 } from 'lucide-react';
+import { useOnlineStatus } from '../hooks/usePWAInstall';
 import {
   clearAccessToken,
   getAccessToken,
@@ -46,6 +48,7 @@ interface CloudSyncViewProps {
   month: number;
   data: AppData;
   onRestoreData: (restored: AppData) => void;
+  onOpenLegal?: (doc: 'privacy' | 'terms') => void;
 }
 
 type PendingConfirmation =
@@ -93,7 +96,9 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
   month,
   data,
   onRestoreData,
+  onOpenLegal,
 }) => {
+  const isOnline = useOnlineStatus();
   const [profile, setProfile] = useState<GoogleAccountProfile | null>(() =>
     getCachedProfile()
   );
@@ -532,11 +537,20 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
                 <li>· 支援將每月 Excel 班表與薪資報表直接存入雲端硬碟</li>
               </ul>
 
+              {!isOnline && (
+                <div className="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2 text-xs text-amber-900">
+                  <WifiOff className="w-4 h-4 text-amber-700 shrink-0" />
+                  <span>
+                    目前處於離線狀態，需恢復網路連線後才可登入或同步 Google Drive。
+                  </span>
+                </div>
+              )}
+
               <div className="pt-4 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={handleLogin}
-                  disabled={isLoggingIn}
+                  disabled={isLoggingIn || !isOnline}
                   className="gsi-material-button inline-flex items-center gap-3 px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 active:bg-slate-100 rounded-lg shadow-xs text-sm font-medium text-slate-800 transition-colors disabled:opacity-60 min-h-[44px]"
                 >
                   <div className="gsi-material-button-icon w-5 h-5 shrink-0">
@@ -584,6 +598,27 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
                   </a>
                 )}
               </div>
+
+              {onOpenLegal && (
+                <div className="pt-2 flex items-center gap-2 text-xs text-slate-500">
+                  <span>授權前請參閱</span>
+                  <button
+                    type="button"
+                    onClick={() => onOpenLegal('privacy')}
+                    className="text-teal-700 hover:underline font-medium"
+                  >
+                    隱私權政策
+                  </button>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    onClick={() => onOpenLegal('terms')}
+                    className="text-teal-700 hover:underline font-medium"
+                  >
+                    服務條款
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>

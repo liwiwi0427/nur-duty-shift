@@ -14,6 +14,7 @@ import {
 import { CalendarView } from './components/CalendarView';
 import { CloudSyncView } from './components/CloudSyncView';
 import { DayEditorModal } from './components/DayEditorModal';
+import { LegalDocType, LegalView } from './components/LegalView';
 import { OfflineBanner } from './components/OfflineBanner';
 import { ProfileBackupModal } from './components/ProfileBackupModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
@@ -91,6 +92,11 @@ export default function App() {
 
   const [editingDate, setEditingDate] = useState<string | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState<boolean>(false);
+  const [legalDoc, setLegalDoc] = useState<LegalDocType | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const param = new URLSearchParams(window.location.search).get('view');
+    return param === 'privacy' || param === 'terms' ? param : null;
+  });
   const [inAppAlert, setInAppAlert] = useState<InAppAlert | null>(null);
   const [notificationPermission, setNotificationPermission] = useState<
     NotificationPermission | 'unsupported'
@@ -102,6 +108,28 @@ export default function App() {
   });
 
   const notifiedIdsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const param = new URLSearchParams(window.location.search).get('view');
+      setLegalDoc(param === 'privacy' || param === 'terms' ? param : null);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const openLegalDoc = (doc: LegalDocType | null) => {
+    setLegalDoc(doc);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (doc) {
+        url.searchParams.set('view', doc);
+      } else {
+        url.searchParams.delete('view');
+      }
+      window.history.pushState({}, '', url.toString());
+    }
+  };
 
   // Persist to localStorage
   useEffect(() => {
@@ -329,6 +357,16 @@ export default function App() {
   const activeNavLabel =
     NAV_ITEMS.find((i) => i.id === activeTab)?.label ?? '班表日曆';
 
+  if (legalDoc) {
+    return (
+      <LegalView
+        docType={legalDoc}
+        onSwitchDoc={(doc) => openLegalDoc(doc)}
+        onBackToApp={() => openLegalDoc(null)}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
@@ -544,9 +582,36 @@ export default function App() {
               month={currentMonth}
               data={data}
               onRestoreData={(restored) => setData(restored)}
+              onOpenLegal={(doc) => openLegalDoc(doc)}
             />
           )}
         </main>
+
+        {/* Quiet Legal Footer */}
+        <footer className="px-4 sm:px-6 lg:px-8 py-4 border-t border-slate-200/80 text-xs text-slate-500">
+          <div className="max-w-[1280px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span>
+              護班通 NurseShift · 跨平台護理人員班表管理、薪資試算與離線單機記錄工具
+            </span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => openLegalDoc('privacy')}
+                className="hover:text-slate-900 hover:underline transition-colors"
+              >
+                隱私權政策
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={() => openLegalDoc('terms')}
+                className="hover:text-slate-900 hover:underline transition-colors"
+              >
+                服務條款
+              </button>
+            </div>
+          </div>
+        </footer>
       </div>
 
       {/* Mobile Bottom Tab Navigation (<= 64px, well under 15% mobile height) */}
