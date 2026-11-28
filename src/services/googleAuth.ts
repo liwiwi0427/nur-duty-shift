@@ -161,6 +161,15 @@ export class UnauthorizedDomainError extends Error {
   }
 }
 
+export class PopupBlockedError extends Error {
+  constructor() {
+    super(
+      '瀏覽器阻擋了 Google 登入彈出視窗，請允許彈出式視窗或改用下方直接授權／新分頁開啟。'
+    );
+    this.name = 'PopupBlockedError';
+  }
+}
+
 export const googleSignInDirectOAuth = async (): Promise<{
   profile: GoogleAccountProfile;
   accessToken: string;
@@ -206,10 +215,16 @@ export const googleSignIn = async (): Promise<{
         ? String((err as { code?: unknown }).code)
         : '';
 
+    if (code === 'auth/popup-blocked') {
+      throw new PopupBlockedError();
+    }
+
+    if (code === 'auth/popup-closed-by-user') {
+      throw new Error('您已關閉 Google 登入視窗，若要連結雲端硬碟請再點擊一次。');
+    }
+
     if (code === 'auth/unauthorized-domain') {
       firebaseDomainUnauthorized = true;
-      // Attempt immediate GIS OAuth fallback; if popup is blocked due to async await,
-      // throw UnauthorizedDomainError so UI lets user click synchronously for GIS or whitelist domain.
       try {
         const accessToken = await requestGisAccessToken();
         const profile = await fetchDriveUserProfile(accessToken);

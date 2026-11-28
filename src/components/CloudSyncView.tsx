@@ -22,6 +22,7 @@ import {
   googleSignInDirectOAuth,
   initAuth,
   logoutGoogle,
+  PopupBlockedError,
   UnauthorizedDomainError,
 } from '../services/googleAuth';
 import {
@@ -104,6 +105,7 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
   const [isLoadingFiles, setIsLoadingFiles] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
+  const [popupBlocked, setPopupBlocked] = useState<boolean>(false);
   const [domainHelpInfo, setDomainHelpInfo] = useState<{
     hostname: string;
     projectId: string;
@@ -163,6 +165,7 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
     setIsLoggingIn(true);
     setErrorMsg('');
     setStatusMsg('');
+    setPopupBlocked(false);
     setDomainHelpInfo(null);
     try {
       const res = await googleSignIn();
@@ -170,7 +173,10 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
       setToken(res.accessToken);
       setNeedsAuth(false);
     } catch (err) {
-      if (err instanceof UnauthorizedDomainError) {
+      if (err instanceof PopupBlockedError) {
+        setPopupBlocked(true);
+        setErrorMsg(err.message);
+      } else if (err instanceof UnauthorizedDomainError) {
         setDomainHelpInfo({
           hostname: err.hostname,
           projectId: err.projectId,
@@ -192,6 +198,7 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
     setIsLoggingIn(true);
     setErrorMsg('');
     setStatusMsg('');
+    setPopupBlocked(false);
     try {
       const res = await googleSignInDirectOAuth();
       setProfile(res.profile);
@@ -422,6 +429,33 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             <span>{errorMsg}</span>
           </div>
+
+          {popupBlocked && (
+            <div className="pl-6 space-y-2 text-slate-700">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDirectOAuthLogin}
+                  disabled={isLoggingIn}
+                  className="px-3.5 py-2 text-xs font-medium text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors"
+                >
+                  使用 Google OAuth 直接授權
+                </button>
+                <a
+                  href={typeof window !== 'undefined' ? window.location.href : '#'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  在新分頁開啟應用以完成登入
+                </a>
+              </div>
+              <p className="text-[11px] text-slate-600">
+                若您在預覽視窗或手機瀏覽器中操作，請允許瀏覽器彈出式視窗，或點擊「在新分頁開啟應用」即可順利授權。
+              </p>
+            </div>
+          )}
 
           {domainHelpInfo && (
             <div className="pl-6 space-y-2 text-slate-700">
