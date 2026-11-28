@@ -14,7 +14,9 @@ import {
 import { CalendarView } from './components/CalendarView';
 import { CloudSyncView } from './components/CloudSyncView';
 import { DayEditorModal } from './components/DayEditorModal';
+import { OfflineBanner } from './components/OfflineBanner';
 import { ProfileBackupModal } from './components/ProfileBackupModal';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { RecordsView } from './components/RecordsView';
 import { RemindersView } from './components/RemindersView';
 import { SalaryView } from './components/SalaryView';
@@ -420,6 +422,8 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <PWAInstallButton />
+
             <button
               type="button"
               onClick={() => setProfileModalOpen(true)}
@@ -441,6 +445,8 @@ export default function App() {
             </button>
           </div>
         </header>
+
+        <OfflineBanner />
 
         {/* Active In-App Reminder Banner */}
         {inAppAlert && (
