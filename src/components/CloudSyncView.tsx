@@ -21,6 +21,7 @@ import {
   googleSignIn,
   googleSignInDirectOAuth,
   initAuth,
+  isEmbeddedIframe,
   logoutGoogle,
   PopupBlockedError,
   UnauthorizedDomainError,
@@ -206,9 +207,14 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
       setNeedsAuth(false);
       setDomainHelpInfo(null);
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Google OAuth 授權失敗，請再試一次。'
-      );
+      if (err instanceof PopupBlockedError) {
+        setPopupBlocked(true);
+        setErrorMsg(err.message);
+      } else {
+        setErrorMsg(
+          err instanceof Error ? err.message : 'Google OAuth 授權失敗，請再試一次。'
+        );
+      }
     } finally {
       setIsLoggingIn(false);
     }
@@ -565,6 +571,18 @@ export const CloudSyncView: React.FC<CloudSyncViewProps> = ({
                       : 'Sign in with Google 連結雲端硬碟'}
                   </span>
                 </button>
+
+                {isEmbeddedIframe() && (
+                  <a
+                    href={typeof window !== 'undefined' ? window.location.href : '#'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-lg min-h-[44px]"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    在獨立分頁開啟（若彈窗被擋）
+                  </a>
+                )}
               </div>
             </div>
           </div>

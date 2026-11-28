@@ -135,6 +135,13 @@ function requestGisAccessToken(): Promise<string> {
         resolve(res.access_token);
       },
       error_callback: (err) => {
+        if (
+          err.type === 'popup_failed_to_open' ||
+          err.message?.toLowerCase().includes('popup')
+        ) {
+          reject(new PopupBlockedError());
+          return;
+        }
         reject(
           new Error(
             err.message ||
@@ -148,6 +155,14 @@ function requestGisAccessToken(): Promise<string> {
 
     client.requestAccessToken({ prompt: 'select_account' });
   });
+}
+
+export function isEmbeddedIframe(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.self !== window.top;
+  } catch {
+    return true;
+  }
 }
 
 export class UnauthorizedDomainError extends Error {
